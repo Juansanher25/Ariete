@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis y Diseño: Ariete Hidráulico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        .nav-active {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border-right: 4px solid #1d4ed8;
+            font-weight: 600;
+        }
+
+        .section-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .section-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .icon-shape {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Chosen Palette: Ocean Blues (#1d4ed8, #eff6ff) and Earthy Greens (#10b981) representing water and sustainability, against neutral slate backgrounds (#f8fafc). -->
+    <!-- Application Structure Plan: Dashboard layout with a fixed sidebar for navigation and a main content area. Sections are: 1. Resumen (Problem/Context/Key Stats), 2. Fundamentos (Interactive physics based on the updated equations), 3. Dimensionamiento (Design logic), 4. Resultados (Experimental data visualization). This guides the user from general context to rigorous mathematical theory, and finally to empirical validation. -->
+    <!-- Visualization & Content Choices: Report Info: Efficiency & Pressure -> Goal: Inform/Compare -> Viz: Stat Cards & Chart.js Doughnut (Efficiency) and Bar (Pressure/Joukowsky) -> Interaction: Section toggling and interactive Joukowsky calculator with sliders updating Chart.js -> Justification: Allows dynamic exploration of the transient fluid mechanics that power the pump. NO SVG/Mermaid used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col hidden md:flex z-10 shadow-sm">
+        <div class="p-6 border-b border-slate-200">
+            <h1 class="text-xl font-bold text-slate-800 leading-tight">Ariete Hidráulico</h1>
+            <p class="text-xs text-slate-500 mt-1">Proyecto de Ingeniería Ambiental</p>
+        </div>
+        <nav class="flex-1 py-4">
+            <button onclick="navigate('resumen')" id="btn-resumen" class="w-full text-left px-6 py-3 text-sm text-slate-600 hover:bg-slate-50 transition-colors nav-active">
+                &#128202; Resumen del Proyecto
+            </button>
+            <button onclick="navigate('fundamentos')" id="btn-fundamentos" class="w-full text-left px-6 py-3 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
+                &#128167; Fundamentos Físicos
+            </button>
+            <button onclick="navigate('dimensionamiento')" id="btn-dimensionamiento" class="w-full text-left px-6 py-3 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
+                &#128207; Dimensionamiento
+            </button>
+            <button onclick="navigate('resultados')" id="btn-resultados" class="w-full text-left px-6 py-3 text-sm text-slate-600 hover:bg-slate-50 transition-colors">
+                &#128200; Resultados Experimentales
+            </button>
+        </nav>
+        <div class="p-4 border-t border-slate-200 text-xs text-slate-400 text-center">
+            Universidad de América - 2025<br>Luz K., Monica A., Maria E.
+        </div>
+    </aside>
+
+    <div class="md:hidden fixed bottom-0 w-full bg-white border-t border-slate-200 flex justify-around p-2 z-50">
+        <button onclick="navigate('resumen')" class="p-2 text-xl" title="Resumen">&#128202;</button>
+        <button onclick="navigate('fundamentos')" class="p-2 text-xl" title="Fundamentos">&#128167;</button>
+        <button onclick="navigate('dimensionamiento')" class="p-2 text-xl" title="Dimensionamiento">&#128207;</button>
+        <button onclick="navigate('resultados')" class="p-2 text-xl" title="Resultados">&#128200;</button>
+    </div>
+
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 pb-20 md:pb-8">
+        <div class="max-w-5xl mx-auto">
+
+            <section id="resumen" class="section-content active">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-800">Resumen del Proyecto</h2>
+                    <p class="text-slate-600 mt-2 text-lg">Evaluación de la viabilidad del ariete hidráulico como alternativa sostenible para el abastecimiento hídrico rural, operando sin energía eléctrica convencional.</p>
+                </header>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                    <h3 class="text-xl font-semibold mb-4 border-b pb-2">&#128269; Contexto y Problemática</h3>
+                    <p class="text-slate-700 leading-relaxed">
+                        El proyecto aborda la necesidad de suministrar agua en zonas rurales donde el acceso a la red eléctrica es limitado o inexistente. El ariete hidráulico se presenta como una solución mecánica y térmica transitoria que aprovecha la energía cinética de una caída de agua (fuente) para elevar una porción de ese fluido a una altura mayor. Se construyó un prototipo en PVC y materiales reciclables para medir su eficiencia real frente a los modelos teóricos.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center gap-4 border-l-4 border-blue-500">
+                        <div class="icon-shape bg-blue-100 text-blue-600">&#128640;</div>
+                        <div>
+                            <p class="text-sm text-slate-500 font-medium">Eficiencia Lograda</p>
+                            <p class="text-2xl font-bold text-slate-800">33.6%</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center gap-4 border-l-4 border-red-500">
+                        <div class="icon-shape bg-red-100 text-red-600">&#128165;</div>
+                        <div>
+                            <p class="text-sm text-slate-500 font-medium">Sobrepresión (Golpe)</p>
+                            <p class="text-2xl font-bold text-slate-800">205 kPa</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center gap-4 border-l-4 border-green-500">
+                        <div class="icon-shape bg-green-100 text-green-600">&#9650;</div>
+                        <div>
+                            <p class="text-sm text-slate-500 font-medium">Altura de Impulsión</p>
+                            <p class="text-2xl font-bold text-slate-800">2.5 m</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="fundamentos" class="section-content">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-800">El Motor del Sistema: Flujo Transitorio</h2>
+                    <p class="text-slate-600 mt-2 text-lg">La energía que impulsa el agua no proviene de la conservación de energía estacionaria, sino del cambio repentino del momento lineal: El Golpe de Ariete.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-xl font-semibold mb-4">&#128214; Ecuación de Joukowsky</h3>
+                        <p class="text-slate-700 text-sm mb-4">
+                            Calcula el pico de presión generado por el cierre brusco de la válvula de impulso. Es fundamental entender que la ecuación de Bernoulli no aplica a través del ariete debido a su naturaleza de máquina transitoria.
+                        </p>
+                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 font-mono text-center mb-4 text-slate-800">
+                            &Delta;P = &rho; &middot; a &middot; &Delta;V
+                        </div>
+                        <ul class="text-sm text-slate-600 space-y-2 mb-6">
+                            <li><strong>&Delta;P:</strong> Sobrepresión generada (Pa)</li>
+                            <li><strong>&rho;:</strong> Densidad del agua (1000 kg/m&sup3;)</li>
+                            <li><strong>a:</strong> Celeridad de la onda en tubería (m/s)</li>
+                            <li><strong>&Delta;V:</strong> Variación de velocidad del fluido (m/s)</li>
+                        </ul>
+                        <div class="p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 text-sm rounded-r-lg">
+                            <strong>Nota de Revisión:</strong> Este cálculo justifica teóricamente el pico de 205.120 Pa observado en el análisis experimental.
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
+                        <h3 class="text-xl font-semibold mb-4">&#127918; Simulador de Golpe de Ariete</h3>
+                        <p class="text-sm text-slate-500 mb-4">Ajuste la velocidad del fluido antes del cierre para observar el impacto en la sobrepresión generada (asumiendo tubería de PVC, celeridad a &asymp; 400 m/s).</p>
+                        
+                        <div class="mb-6 flex-1">
+                            <label for="velSlider" class="block text-sm font-medium text-slate-700 mb-1">
+                                Velocidad del fluido (&Delta;V): <span id="velOutput" class="font-bold text-blue-600">0.5</span> m/s
+                            </label>
+                            <input type="range" id="velSlider" min="0.1" max="3.0" step="0.1" value="0.5" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                            <div class="flex justify-between text-xs text-slate-400 mt-1">
+                                <span>0.1 m/s</span>
+                                <span>Rango ideal (1.5 - 2.5)</span>
+                                <span>3.0 m/s</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-800 rounded-xl p-4 text-center text-white shadow-inner mb-4">
+                            <p class="text-sm text-slate-300">Presión Máxima Calculada (&Delta;P)</p>
+                            <p class="text-3xl font-bold"><span id="pressureOutput">200.0</span> <span class="text-lg font-normal text-slate-400">kPa</span></p>
+                        </div>
+                        
+                        <div class="chart-container h-48">
+                            <canvas id="joukowskyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="dimensionamiento" class="section-content">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-800">Dimensionamiento de Componentes</h2>
+                    <p class="text-slate-600 mt-2 text-lg">Criterios técnicos para la selección de tuberías y corrección de parámetros de diseño, basándose en la ecuación de continuidad y empírica rigurosa.</p>
+                </header>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-xl font-semibold mb-3 border-b pb-2 text-slate-800">&#8596; Tubería de Alimentación (Drive Pipe)</h3>
+                            <p class="text-slate-700 text-sm mb-4">
+                                Para garantizar un golpe de ariete efectivo, la velocidad debe mantenerse entre 1.5 y 2.5 m/s. El diámetro (D) se despeja de la ecuación de continuidad:
+                            </p>
+                            <div class="bg-slate-50 p-3 rounded border border-slate-200 font-mono text-center mb-4 text-sm">
+                                D = &radic;( 4 &middot; Q / (&pi; &middot; V) )
+                            </div>
+                            <p class="text-sm text-slate-600">
+                                <strong>Corrección Experimental:</strong> Los cálculos iniciales que arrojaban 0.20m (8 pulgadas) provenían de una fórmula no aplicable. El prototipo físico utiliza correctamente tubería de PVC de <strong>3/4 de pulgada (0.020m)</strong>, adecuado para caudales pequeños (~7 L/min).
+                            </p>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-3 border-b pb-2 text-slate-800">&#8594; Longitud del Sistema (L)</h3>
+                            <p class="text-slate-700 text-sm mb-4">
+                                La longitud define el tiempo de la onda de presión. Se utiliza la regla de Calvert o proporciones empíricas relativas a la altura de caída (Hs):
+                            </p>
+                            <div class="bg-slate-50 p-3 rounded border border-slate-200 font-mono text-center mb-4 text-sm">
+                                L &approx; 6 &middot; Hs &nbsp; a &nbsp; 12 &middot; Hs
+                            </div>
+                            <p class="text-sm text-slate-600">
+                                Las pérdidas por fricción (ecuación de Darcy-Weisbach) en esta sección se calculan asumiendo un estado cuasi-estacionario solo mientras la válvula de impulso está abierta.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="text-xl font-semibold mb-4 text-slate-800">&#9888; Consideraciones Físicas del Prototipo</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="p-4 border border-red-200 bg-red-50 rounded-lg">
+                            <h4 class="font-bold text-red-800 mb-1">Cámara de Aire (PET)</h4>
+                            <p class="text-sm text-red-700">El uso de garrafones de agua está sujeto a fatiga de materiales por ciclos de presurización de alta frecuencia. Riesgo de fractura a mediano plazo.</p>
+                        </div>
+                        <div class="p-4 border border-orange-200 bg-orange-50 rounded-lg">
+                            <h4 class="font-bold text-orange-800 mb-1">Inclusor de Aire</h4>
+                            <p class="text-sm text-orange-700">La ausencia de válvula "snifter" provocará la disolución del aire presurizado en el agua, causando el ahogamiento de la bomba ("waterlogging").</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="resultados" class="section-content">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-800">Análisis de Rendimiento</h2>
+                    <p class="text-slate-600 mt-2 text-lg">Evaluación de la eficiencia experimental y comparación de alturas operativas del prototipo construido.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-2 w-full text-center">Eficiencia D'Aubuisson</h3>
+                        <p class="text-sm text-slate-500 mb-6 text-center w-full">Relación volumétrica entre energía útil y total</p>
+                        <div class="chart-container">
+                            <canvas id="efficiencyChart"></canvas>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-4 text-center">Nota: El 66.4% representa la energía invertida/perdida a través de la válvula de impulso para generar el golpe.</p>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-2 w-full text-center">Alturas del Sistema</h3>
+                        <p class="text-sm text-slate-500 mb-6 text-center w-full">Suministro (Hs) vs Impulsión (Hd)</p>
+                        <div class="chart-container">
+                            <canvas id="headsChart"></canvas>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-4 text-center">Datos experimentales validados en la fase práctica.</p>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-6">
+                    <h3 class="text-lg font-bold text-blue-800 mb-2">&#128161; Conclusión Técnica</h3>
+                    <p class="text-slate-700 text-sm leading-relaxed">
+                        El proyecto demuestra de manera práctica la viabilidad del ariete hidráulico con materiales de bajo costo. Lograr una eficiencia del 33.6% en un entorno no optimizado valida la comprensión del fenómeno físico. Las mejoras futuras deben enfocarse en calibrar el resorte de la válvula de impulso a la frecuencia de onda específica de la instalación y sustituir la cámara de aire de PET por un colector en PVC resistente a alta presión.
+                    </p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const state = {
+            celerity: 400, 
+            density: 1000 
+        };
+
+        let joukChartInst = null;
+        let effChartInst = null;
+        let headsChartInst = null;
+
+        function navigate(sectionId) {
+            document.querySelectorAll('.section-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(el => el.classList.remove('nav-active', 'bg-blue-50', 'text-blue-700', 'border-r-4', 'border-blue-700'));
+            
+            document.getElementById(sectionId).classList.add('active');
+            
+            const btn = document.getElementById('btn-' + sectionId);
+            if(btn) {
+                btn.classList.add('nav-active', 'bg-blue-50', 'text-blue-700', 'border-r-4', 'border-blue-700');
+            }
+
+            if(sectionId === 'fundamentos' && !joukChartInst) initFundamentos();
+            if(sectionId === 'resultados' && !effChartInst) initResultados();
+        }
+
+        function initFundamentos() {
+            const slider = document.getElementById('velSlider');
+            const velOut = document.getElementById('velOutput');
+            const pOut = document.getElementById('pressureOutput');
+            const ctx = document.getElementById('joukowskyChart').getContext('2d');
+
+            joukChartInst = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Presión Generada'],
+                    datasets: [{
+                        label: 'Sobrepresión (kPa)',
+                        data: [200],
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderColor: 'rgba(37, 99, 235, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 1200,
+                            title: { display: true, text: 'kPa' }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            function updateCalculator() {
+                const v = parseFloat(slider.value);
+                velOut.innerText = v.toFixed(1);
+                
+                const p_pa = state.density * state.celerity * v;
+                const p_kpa = p_pa / 1000;
+                
+                pOut.innerText = p_kpa.toFixed(1);
+                
+                joukChartInst.data.datasets[0].data = [p_kpa];
+                
+                if(p_kpa > 800) {
+                    joukChartInst.data.datasets[0].backgroundColor = 'rgba(239, 68, 68, 0.8)';
+                } else if(p_kpa > 400) {
+                    joukChartInst.data.datasets[0].backgroundColor = 'rgba(245, 158, 11, 0.8)';
+                } else {
+                    joukChartInst.data.datasets[0].backgroundColor = 'rgba(59, 130, 246, 0.8)';
+                }
+                
+                joukChartInst.update();
+            }
+
+            slider.addEventListener('input', updateCalculator);
+            updateCalculator();
+        }
+
+        function initResultados() {
+            const ctxEff = document.getElementById('efficiencyChart').getContext('2d');
+            effChartInst = new Chart(ctxEff, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Eficiencia Útil', 'Pérdidas / Motor Transitorio'],
+                    datasets: [{
+                        data: [33.6, 66.4],
+                        backgroundColor: ['#10b981', '#cbd5e1'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ' ' + context.label + ': ' + context.parsed + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const ctxHeads = document.getElementById('headsChart').getContext('2d');
+            headsChartInst = new Chart(ctxHeads, {
+                type: 'bar',
+                data: {
+                    labels: ['Altura Suministro (Hs)', 'Altura Impulsión (Hd)'],
+                    datasets: [{
+                        label: 'Metros (m)',
+                        data: [1.0, 2.5], 
+                        backgroundColor: ['#93c5fd', '#1d4ed8'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 3.0 }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
